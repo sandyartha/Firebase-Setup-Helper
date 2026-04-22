@@ -5,18 +5,31 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CollectDataBody,
+  CreateTrackingBody,
+  HealthStatus,
+  SuccessResponse,
+  TrackingCreatedResponse,
+  TrackingFullData,
+  TrackingPublicInfo,
+  UnlockBody,
+  UpdateLocationBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +112,437 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Create a new tracking link
+ */
+export const getCreateTrackingUrl = () => {
+  return `/api/tracking`;
+};
+
+export const createTracking = async (
+  createTrackingBody: CreateTrackingBody,
+  options?: RequestInit,
+): Promise<TrackingCreatedResponse> => {
+  return customFetch<TrackingCreatedResponse>(getCreateTrackingUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createTrackingBody),
+  });
+};
+
+export const getCreateTrackingMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTracking>>,
+    TError,
+    { data: BodyType<CreateTrackingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createTracking>>,
+  TError,
+  { data: BodyType<CreateTrackingBody> },
+  TContext
+> => {
+  const mutationKey = ["createTracking"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createTracking>>,
+    { data: BodyType<CreateTrackingBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createTracking(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateTrackingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createTracking>>
+>;
+export type CreateTrackingMutationBody = BodyType<CreateTrackingBody>;
+export type CreateTrackingMutationError = ErrorType<void>;
+
+/**
+ * @summary Create a new tracking link
+ */
+export const useCreateTracking = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createTracking>>,
+    TError,
+    { data: BodyType<CreateTrackingBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createTracking>>,
+  TError,
+  { data: BodyType<CreateTrackingBody> },
+  TContext
+> => {
+  return useMutation(getCreateTrackingMutationOptions(options));
+};
+
+/**
+ * @summary Get tracking info (requires password)
+ */
+export const getGetTrackingUrl = (id: string) => {
+  return `/api/tracking/${id}`;
+};
+
+export const getTracking = async (
+  id: string,
+  options?: RequestInit,
+): Promise<TrackingPublicInfo> => {
+  return customFetch<TrackingPublicInfo>(getGetTrackingUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrackingQueryKey = (id: string) => {
+  return [`/api/tracking/${id}`] as const;
+};
+
+export const getGetTrackingQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTracking>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTracking>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTrackingQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getTracking>>> = ({
+    signal,
+  }) => getTracking(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTracking>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrackingQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTracking>>
+>;
+export type GetTrackingQueryError = ErrorType<void>;
+
+/**
+ * @summary Get tracking info (requires password)
+ */
+
+export function useGetTracking<
+  TData = Awaited<ReturnType<typeof getTracking>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTracking>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrackingQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Collect visitor data when target page is opened
+ */
+export const getCollectTrackingDataUrl = (id: string) => {
+  return `/api/tracking/${id}/collect`;
+};
+
+export const collectTrackingData = async (
+  id: string,
+  collectDataBody: CollectDataBody,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getCollectTrackingDataUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(collectDataBody),
+  });
+};
+
+export const getCollectTrackingDataMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof collectTrackingData>>,
+    TError,
+    { id: string; data: BodyType<CollectDataBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof collectTrackingData>>,
+  TError,
+  { id: string; data: BodyType<CollectDataBody> },
+  TContext
+> => {
+  const mutationKey = ["collectTrackingData"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof collectTrackingData>>,
+    { id: string; data: BodyType<CollectDataBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return collectTrackingData(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CollectTrackingDataMutationResult = NonNullable<
+  Awaited<ReturnType<typeof collectTrackingData>>
+>;
+export type CollectTrackingDataMutationBody = BodyType<CollectDataBody>;
+export type CollectTrackingDataMutationError = ErrorType<void>;
+
+/**
+ * @summary Collect visitor data when target page is opened
+ */
+export const useCollectTrackingData = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof collectTrackingData>>,
+    TError,
+    { id: string; data: BodyType<CollectDataBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof collectTrackingData>>,
+  TError,
+  { id: string; data: BodyType<CollectDataBody> },
+  TContext
+> => {
+  return useMutation(getCollectTrackingDataMutationOptions(options));
+};
+
+/**
+ * @summary Update location data for a tracking session
+ */
+export const getUpdateLocationUrl = (id: string) => {
+  return `/api/tracking/${id}/location`;
+};
+
+export const updateLocation = async (
+  id: string,
+  updateLocationBody: UpdateLocationBody,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getUpdateLocationUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateLocationBody),
+  });
+};
+
+export const getUpdateLocationMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLocation>>,
+    TError,
+    { id: string; data: BodyType<UpdateLocationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateLocation>>,
+  TError,
+  { id: string; data: BodyType<UpdateLocationBody> },
+  TContext
+> => {
+  const mutationKey = ["updateLocation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateLocation>>,
+    { id: string; data: BodyType<UpdateLocationBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateLocation(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateLocationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateLocation>>
+>;
+export type UpdateLocationMutationBody = BodyType<UpdateLocationBody>;
+export type UpdateLocationMutationError = ErrorType<void>;
+
+/**
+ * @summary Update location data for a tracking session
+ */
+export const useUpdateLocation = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateLocation>>,
+    TError,
+    { id: string; data: BodyType<UpdateLocationBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateLocation>>,
+  TError,
+  { id: string; data: BodyType<UpdateLocationBody> },
+  TContext
+> => {
+  return useMutation(getUpdateLocationMutationOptions(options));
+};
+
+/**
+ * @summary Validate password and return full tracking data
+ */
+export const getUnlockTrackingUrl = (id: string) => {
+  return `/api/tracking/${id}/unlock`;
+};
+
+export const unlockTracking = async (
+  id: string,
+  unlockBody: UnlockBody,
+  options?: RequestInit,
+): Promise<TrackingFullData> => {
+  return customFetch<TrackingFullData>(getUnlockTrackingUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(unlockBody),
+  });
+};
+
+export const getUnlockTrackingMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unlockTracking>>,
+    TError,
+    { id: string; data: BodyType<UnlockBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unlockTracking>>,
+  TError,
+  { id: string; data: BodyType<UnlockBody> },
+  TContext
+> => {
+  const mutationKey = ["unlockTracking"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unlockTracking>>,
+    { id: string; data: BodyType<UnlockBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return unlockTracking(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnlockTrackingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unlockTracking>>
+>;
+export type UnlockTrackingMutationBody = BodyType<UnlockBody>;
+export type UnlockTrackingMutationError = ErrorType<void>;
+
+/**
+ * @summary Validate password and return full tracking data
+ */
+export const useUnlockTracking = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unlockTracking>>,
+    TError,
+    { id: string; data: BodyType<UnlockBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof unlockTracking>>,
+  TError,
+  { id: string; data: BodyType<UnlockBody> },
+  TContext
+> => {
+  return useMutation(getUnlockTrackingMutationOptions(options));
+};

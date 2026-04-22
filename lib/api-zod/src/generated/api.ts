@@ -14,3 +14,84 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Create a new tracking link
+ */
+export const CreateTrackingBody = zod.object({
+  nomor_target: zod.string(),
+});
+
+/**
+ * @summary Get tracking info (requires password)
+ */
+export const GetTrackingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetTrackingResponse = zod.object({
+  id: zod.string(),
+  nomor_target: zod.string(),
+  status_link: zod.enum(["belum_dibuka", "sudah_dibuka"]),
+  status_lokasi: zod.enum(["belum", "diminta", "didapat", "ditolak"]),
+  created_at: zod.string(),
+  hit_count: zod.number(),
+});
+
+/**
+ * @summary Collect visitor data when target page is opened
+ */
+export const CollectTrackingDataParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const CollectTrackingDataBody = zod.object({
+  user_agent: zod.string(),
+  waktu_klik: zod.string().nullish(),
+});
+
+export const CollectTrackingDataResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary Update location data for a tracking session
+ */
+export const UpdateLocationParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateLocationBody = zod.object({
+  latitude: zod.number().nullish(),
+  longitude: zod.number().nullish(),
+  status_lokasi: zod.enum(["diminta", "didapat", "ditolak"]),
+});
+
+export const UpdateLocationResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
+ * @summary Validate password and return full tracking data
+ */
+export const UnlockTrackingParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UnlockTrackingBody = zod.object({
+  password: zod.string(),
+});
+
+export const UnlockTrackingResponse = zod.object({
+  id: zod.string(),
+  nomor_target: zod.string(),
+  status_link: zod.enum(["belum_dibuka", "sudah_dibuka"]),
+  status_lokasi: zod.enum(["belum", "diminta", "didapat", "ditolak"]),
+  created_at: zod.string(),
+  hit_count: zod.number(),
+  ip_address: zod.string().nullish(),
+  user_agent: zod.string().nullish(),
+  latitude: zod.number().nullish(),
+  longitude: zod.number().nullish(),
+  waktu_klik: zod.string().nullish(),
+});

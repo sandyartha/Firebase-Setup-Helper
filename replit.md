@@ -15,6 +15,20 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS + wouter
+
+## Artifacts
+
+- **tracker** (previewPath `/`) — Link tracking web app
+  - `/` — Home page: generate tracking links
+  - `/t/:id` — Target page: decoy "security check" page that collects visitor data
+  - `/view/:id` — Results page: view tracking data (blurred, password-protected)
+
+## Database Schema
+
+- `tracking` — tracking sessions (id, nomor_target, password, status_link, status_lokasi, hit_count, created_at)
+- `logs` — visitor data collected (tracking_id, ip_address, user_agent, latitude, longitude, waktu_klik)
+- `password_attempts` — rate limiting for unlock attempts (tracking_id, attempt_count)
 
 ## Key Commands
 
@@ -23,5 +37,13 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
+
+## API Endpoints
+
+- `POST /api/tracking` — create new tracking session
+- `GET /api/tracking/:id` — get public tracking info
+- `POST /api/tracking/:id/collect` — collect visitor data (IP, userAgent)
+- `POST /api/tracking/:id/location` — update geolocation status
+- `POST /api/tracking/:id/unlock` — validate password, return full data (max 5 attempts)
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: tracking
+    description: Link tracking operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,134 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /tracking:
+    post:
+      operationId: createTracking
+      tags: [tracking]
+      summary: Create a new tracking link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTrackingBody"
+      responses:
+        "201":
+          description: Tracking record created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingCreatedResponse"
+        "400":
+          description: Invalid input
+
+  /tracking/{id}:
+    get:
+      operationId: getTracking
+      tags: [tracking]
+      summary: Get tracking info (requires password)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tracking info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingPublicInfo"
+        "404":
+          description: Not found
+
+  /tracking/{id}/collect:
+    post:
+      operationId: collectTrackingData
+      tags: [tracking]
+      summary: Collect visitor data when target page is opened
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CollectDataBody"
+      responses:
+        "200":
+          description: Data collected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+
+  /tracking/{id}/location:
+    post:
+      operationId: updateLocation
+      tags: [tracking]
+      summary: Update location data for a tracking session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLocationBody"
+      responses:
+        "200":
+          description: Location updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+
+  /tracking/{id}/unlock:
+    post:
+      operationId: unlockTracking
+      tags: [tracking]
+      summary: Validate password and return full tracking data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnlockBody"
+      responses:
+        "200":
+          description: Full tracking data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackingFullData"
+        "401":
+          description: Wrong password
+        "403":
+          description: Too many attempts
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +164,126 @@ components:
       required:
         - status
 
+    CreateTrackingBody:
+      type: object
+      properties:
+        nomor_target:
+          type: string
+      required:
+        - nomor_target
+
+    TrackingCreatedResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        nomor_target:
+          type: string
+        password:
+          type: string
+        created_at:
+          type: string
+      required:
+        - id
+        - nomor_target
+        - password
+        - created_at
+
+    TrackingPublicInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        nomor_target:
+          type: string
+        status_link:
+          type: string
+          enum: [belum_dibuka, sudah_dibuka]
+        status_lokasi:
+          type: string
+          enum: [belum, diminta, didapat, ditolak]
+        created_at:
+          type: string
+        hit_count:
+          type: integer
+      required:
+        - id
+        - nomor_target
+        - status_link
+        - status_lokasi
+        - created_at
+        - hit_count
+
+    CollectDataBody:
+      type: object
+      properties:
+        user_agent:
+          type: string
+        waktu_klik:
+          type: ["string", "null"]
+      required:
+        - user_agent
+
+    UpdateLocationBody:
+      type: object
+      properties:
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        status_lokasi:
+          type: string
+          enum: [diminta, didapat, ditolak]
+      required:
+        - status_lokasi
+
+    UnlockBody:
+      type: object
+      properties:
+        password:
+          type: string
+      required:
+        - password
+
+    TrackingFullData:
+      type: object
+      properties:
+        id:
+          type: string
+        nomor_target:
+          type: string
+        status_link:
+          type: string
+          enum: [belum_dibuka, sudah_dibuka]
+        status_lokasi:
+          type: string
+          enum: [belum, diminta, didapat, ditolak]
+        created_at:
+          type: string
+        hit_count:
+          type: integer
+        ip_address:
+          type: ["string", "null"]
+        user_agent:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+        waktu_klik:
+          type: ["string", "null"]
+      required:
+        - id
+        - nomor_target
+        - status_link
+        - status_lokasi
+        - created_at
+        - hit_count
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success

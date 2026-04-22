@@ -1,0 +1,170 @@
+import { useState } from "react";
+import { Copy, Check, TerminalSquare, ArrowRight, ShieldAlert, Link as LinkIcon, KeyRound, Clock } from "lucide-react";
+import { Link } from "wouter";
+import { useCreateTracking } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Home() {
+  const [targetNumber, setTargetNumber] = useState("");
+  const createTracking = useCreateTracking();
+  const { toast } = useToast();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCreate = () => {
+    if (!targetNumber) {
+      toast({ title: "Error", description: "Nomor target diperlukan", variant: "destructive" });
+      return;
+    }
+    
+    createTracking.mutate({ data: { nomor_target: targetNumber } }, {
+      onSuccess: () => {
+        toast({ title: "Berhasil", description: "Sesi tracking berhasil dibuat" });
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Gagal membuat sesi tracking", variant: "destructive" });
+      }
+    });
+  };
+
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  return (
+    <div className="min-h-[100dvh] w-full flex items-center justify-center p-4 bg-background dark">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center justify-center space-y-2 mb-8">
+          <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/20 shadow-[0_0_15px_rgba(0,240,255,0.1)]">
+            <TerminalSquare className="w-6 h-6 text-primary" />
+          </div>
+          <h1 className="text-2xl font-mono font-bold tracking-tight text-foreground">TrackLink</h1>
+          <p className="text-muted-foreground text-sm font-mono uppercase tracking-widest">Sistem Pemantauan Terpadu</p>
+        </div>
+
+        <Card className="border-border bg-card/50 backdrop-blur-sm shadow-2xl">
+          <CardHeader>
+            <CardTitle className="font-mono text-lg">Inisialisasi Sesi</CardTitle>
+            <CardDescription className="font-mono text-xs">Masukkan identitas target untuk membuat tautan pelacakan baru.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="target" className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Nomor Target / Identifikasi</Label>
+              <Input
+                id="target"
+                placeholder="Contoh: 08123456789"
+                value={targetNumber}
+                onChange={(e) => setTargetNumber(e.target.value)}
+                className="font-mono bg-background/50 border-border focus-visible:ring-primary focus-visible:border-primary transition-all"
+                onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+              />
+            </div>
+            
+            <Button 
+              className="w-full font-mono font-bold tracking-wider group"
+              onClick={handleCreate}
+              disabled={createTracking.isPending || !targetNumber}
+            >
+              {createTracking.isPending ? (
+                <span className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
+                  MENGHASILKAN TAUTAN...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  BUAT TAUTAN PELACAKAN
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </span>
+              )}
+            </Button>
+          </CardContent>
+          
+          {createTracking.data && (
+            <CardFooter className="flex-col gap-4 border-t border-border pt-6 mt-2">
+              <div className="w-full flex items-center gap-2 px-3 py-2 bg-primary/5 border border-primary/20 rounded text-sm text-primary font-mono">
+                <Check className="w-4 h-4" />
+                Sesi #{createTracking.data.id.substring(0, 8)} dibuat
+              </div>
+              
+              <div className="w-full space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="font-mono text-[10px] uppercase text-muted-foreground">Tautan Target (Kirim ini ke target)</Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      readOnly 
+                      value={`${window.location.origin}/t/${createTracking.data.id}`}
+                      className="font-mono text-xs bg-background/50"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => handleCopy(`${window.location.origin}/t/${createTracking.data.id}`, 'target')}
+                    >
+                      {copiedId === 'target' ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="font-mono text-[10px] uppercase text-muted-foreground">Tautan Hasil (Untuk Anda)</Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      readOnly 
+                      value={`${window.location.origin}/view/${createTracking.data.id}`}
+                      className="font-mono text-xs bg-background/50"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      onClick={() => handleCopy(`${window.location.origin}/view/${createTracking.data.id}`, 'view')}
+                    >
+                      {copiedId === 'view' ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                    <Button variant="default" size="icon" asChild className="shrink-0">
+                      <Link href={`/view/${createTracking.data.id}`}>
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="font-mono text-[10px] uppercase text-muted-foreground flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" /> Password Dekripsi (Simpan ini!)
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      readOnly 
+                      value={createTracking.data.password}
+                      className="font-mono text-xs font-bold text-primary bg-primary/5 border-primary/20"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="icon"
+                      className="border-primary/20 hover:bg-primary/10"
+                      onClick={() => handleCopy(createTracking.data.password, 'pwd')}
+                    >
+                      {copiedId === 'pwd' ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardFooter>
+          )}
+        </Card>
+        
+        <div className="text-center">
+          <p className="text-[10px] font-mono text-muted-foreground flex items-center justify-center gap-2">
+            <ShieldAlert className="w-3 h-3" />
+            Gunakan untuk tujuan yang sah saja.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

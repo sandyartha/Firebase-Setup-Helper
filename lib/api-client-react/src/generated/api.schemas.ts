@@ -8,3 +8,109 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface CreateTrackingBody {
+  nomor_target: string;
+}
+
+export interface TrackingCreatedResponse {
+  id: string;
+  nomor_target: string;
+  password: string;
+  created_at: string;
+}
+
+export type TrackingPublicInfoStatusLink =
+  (typeof TrackingPublicInfoStatusLink)[keyof typeof TrackingPublicInfoStatusLink];
+
+export const TrackingPublicInfoStatusLink = {
+  belum_dibuka: "belum_dibuka",
+  sudah_dibuka: "sudah_dibuka",
+} as const;
+
+export type TrackingPublicInfoStatusLokasi =
+  (typeof TrackingPublicInfoStatusLokasi)[keyof typeof TrackingPublicInfoStatusLokasi];
+
+export const TrackingPublicInfoStatusLokasi = {
+  belum: "belum",
+  diminta: "diminta",
+  didapat: "didapat",
+  ditolak: "ditolak",
+} as const;
+
+export interface TrackingPublicInfo {
+  id: string;
+  nomor_target: string;
+  status_link: TrackingPublicInfoStatusLink;
+  status_lokasi: TrackingPublicInfoStatusLokasi;
+  created_at: string;
+  hit_count: number;
+}
+
+export interface CollectDataBody {
+  user_agent: string;
+  /** @nullable */
+  waktu_klik?: string | null;
+}
+
+export type UpdateLocationBodyStatusLokasi =
+  (typeof UpdateLocationBodyStatusLokasi)[keyof typeof UpdateLocationBodyStatusLokasi];
+
+export const UpdateLocationBodyStatusLokasi = {
+  diminta: "diminta",
+  didapat: "didapat",
+  ditolak: "ditolak",
+} as const;
+
+export interface UpdateLocationBody {
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  status_lokasi: UpdateLocationBodyStatusLokasi;
+}
+
+export interface UnlockBody {
+  password: string;
+}
+
+export type TrackingFullDataStatusLink =
+  (typeof TrackingFullDataStatusLink)[keyof typeof TrackingFullDataStatusLink];
+
+export const TrackingFullDataStatusLink = {
+  belum_dibuka: "belum_dibuka",
+  sudah_dibuka: "sudah_dibuka",
+} as const;
+
+export type TrackingFullDataStatusLokasi =
+  (typeof TrackingFullDataStatusLokasi)[keyof typeof TrackingFullDataStatusLokasi];
+
+export const TrackingFullDataStatusLokasi = {
+  belum: "belum",
+  diminta: "diminta",
+  didapat: "didapat",
+  ditolak: "ditolak",
+} as const;
+
+export interface TrackingFullData {
+  id: string;
+  nomor_target: string;
+  status_link: TrackingFullDataStatusLink;
+  status_lokasi: TrackingFullDataStatusLokasi;
+  created_at: string;
+  hit_count: number;
+  /** @nullable */
+  ip_address?: string | null;
+  /** @nullable */
+  user_agent?: string | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+  /** @nullable */
+  waktu_klik?: string | null;
+}
+
+export interface SuccessResponse {
+  success: boolean;
+}

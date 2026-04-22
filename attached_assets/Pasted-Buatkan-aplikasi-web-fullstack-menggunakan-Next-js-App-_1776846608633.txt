@@ -1,0 +1,207 @@
+Buatkan aplikasi web fullstack menggunakan Next.js (App Router), Firebase (Firestore + Cloud Functions), dan Tailwind CSS.
+
+Tujuan:
+Membuat sistem link tracking berbasis ID unik, dimana user bisa:
+- Input nomor tidak dikenal
+- Generate link tracking
+- Kirim link tersebut secara pribadi
+- Melihat hasil tracking dengan sistem blur + password
+
+========================================
+FITUR UTAMA
+========================================
+
+1. HALAMAN UTAMA (/)
+- Form input:
+  - Nomor target
+- Tombol: "Generate Link"
+
+- Setelah submit:
+  - Generate:
+    - ID unik (UUID / random string)
+    - Password unik (6 karakter random)
+
+- Simpan ke Firestore:
+  - id
+  - nomor_target
+  - password
+  - created_at
+  - status: "belum_dibuka"
+
+- Tampilkan hasil:
+  - Link target: /t/[id]
+  - Link hasil: /view/[id]
+  - Password
+
+- Tambahkan tombol:
+  - [Copy Link Target]
+  - [Copy Link Hasil]
+  - [Copy Password]
+
+Gunakan fitur clipboard API:
+navigator.clipboard.writeText()
+
+========================================
+
+2. HALAMAN TARGET (/t/[id])
+- UI menarik (Tailwind)
+- Tema:
+  - "Tes sederhana"
+  - "Cek keamanan perangkat"
+
+- Saat halaman dibuka:
+  - Kirim data ke Cloud Function:
+    - tracking_id
+    - userAgent
+  - Update status:
+    - "sudah_dibuka"
+
+- Tambahkan tombol:
+  - "Mulai"
+
+- Saat tombol diklik:
+  - Ambil data tambahan:
+    - waktu klik
+
+- OPTIONAL:
+  - Minta izin lokasi:
+    navigator.geolocation.getCurrentPosition()
+
+- Jika lokasi berhasil:
+  - Simpan latitude & longitude
+  - Update status lokasi: "didapat"
+
+- Jika ditolak:
+  - Status lokasi: "tidak_didapat"
+
+========================================
+
+3. HALAMAN VIEW CLIENT (/view/[id])
+- Tampilkan data tracking
+
+- Default:
+  - Data dalam kondisi BLUR:
+    - IP → 103.xxx.xxx
+    - Device → Andro***
+    - Lokasi → Jawa T***
+
+- Tambahkan indikator status:
+
+  STATUS LINK:
+  - Belum dibuka
+  - Sudah dibuka
+
+  STATUS LOKASI:
+  - Belum dicoba
+  - Sedang diminta
+  - Berhasil didapat
+  - Ditolak user
+
+- Tambahkan input:
+  - Password
+
+- Jika password benar:
+  - Tampilkan data FULL (tidak blur)
+
+- Jika salah:
+  - Tetap blur + error message
+
+========================================
+
+4. DATABASE (FIRESTORE)
+
+Collection: tracking
+- id
+- nomor_target
+- password
+- status_link ("belum_dibuka", "sudah_dibuka")
+- status_lokasi ("belum", "diminta", "didapat", "ditolak")
+- created_at
+
+Collection: logs
+- tracking_id
+- ip_address
+- user_agent
+- latitude
+- longitude
+- created_at
+
+========================================
+
+5. CLOUD FUNCTION
+
+Endpoint:
+POST /collect
+
+Fungsi:
+- Ambil IP address dari request:
+  req.headers['x-forwarded-for']
+- Simpan ke logs
+- Update:
+  - status_link → "sudah_dibuka"
+
+========================================
+
+6. UI/UX TAMBAHAN
+
+- Gunakan Tailwind modern:
+  - Card layout
+  - Shadow
+  - Rounded-xl
+
+- Tambahkan:
+  - Loading state
+  - Toast notification (copy success)
+  - Badge status:
+
+    Contoh:
+    - Hijau → berhasil
+    - Kuning → pending
+    - Merah → gagal
+
+========================================
+
+7. KEAMANAN
+
+- Jangan expose password di frontend sebelum validasi
+- Validasi password via API:
+  POST /api/unlock
+
+- Batasi percobaan password (max 5x)
+
+========================================
+
+8. STRUKTUR FOLDER
+
+app/
+  page.tsx
+  t/[id]/page.tsx
+  view/[id]/page.tsx
+  api/unlock/route.ts
+
+firebase/
+  config.ts
+
+functions/
+  index.js
+
+========================================
+
+9. OUTPUT YANG DIHARAPKAN
+
+- Kode lengkap semua file
+- Penjelasan tiap bagian
+- Cara setup Firebase:
+  - Firestore
+  - Cloud Functions
+- Contoh env
+- Cara running project
+
+========================================
+
+10. OPTIONAL (UPGRADE)
+
+- Realtime update (Firestore onSnapshot)
+- Hit counter (berapa kali link dibuka)
+- Expired link (24 jam)
+- Map (Leaflet) untuk lokasi
