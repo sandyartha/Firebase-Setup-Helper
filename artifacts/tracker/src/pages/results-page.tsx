@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { TrackingFullData } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { TrackingFullData } from "@workspace/api-client-react";
 
 export default function ResultsPage() {
   const params = useParams();
@@ -118,6 +118,7 @@ export default function ResultsPage() {
             <CardContent className="p-4 flex flex-col justify-center items-center text-center space-y-2 h-full">
               <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Status Lokasi</div>
               {publicInfo.status_lokasi === 'didapat' && <Badge className="bg-green-500/20 text-green-500 hover:bg-green-500/30 font-mono">DIDAPATKAN</Badge>}
+              {publicInfo.status_lokasi === 'manual' && <Badge className="bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 font-mono">MANUAL</Badge>}
               {publicInfo.status_lokasi === 'ditolak' && <Badge className="bg-red-500/20 text-red-500 hover:bg-red-500/30 font-mono">DITOLAK</Badge>}
               {publicInfo.status_lokasi === 'diminta' && <Badge className="bg-yellow-500/20 text-yellow-500 hover:bg-yellow-500/30 font-mono">DIMINTA</Badge>}
               {publicInfo.status_lokasi === 'belum' && <Badge className="bg-muted text-muted-foreground hover:bg-muted font-mono">BELUM</Badge>}

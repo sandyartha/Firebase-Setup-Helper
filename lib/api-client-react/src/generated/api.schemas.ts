@@ -35,6 +35,7 @@ export const TrackingPublicInfoStatusLokasi = {
   belum: "belum",
   diminta: "diminta",
   didapat: "didapat",
+  manual: "manual",
   ditolak: "ditolak",
 } as const;
 
@@ -59,6 +60,7 @@ export type UpdateLocationBodyStatusLokasi =
 export const UpdateLocationBodyStatusLokasi = {
   diminta: "diminta",
   didapat: "didapat",
+  manual: "manual",
   ditolak: "ditolak",
 } as const;
 
@@ -89,6 +91,7 @@ export const TrackingFullDataStatusLokasi = {
   belum: "belum",
   diminta: "diminta",
   didapat: "didapat",
+  manual: "manual",
   ditolak: "ditolak",
 } as const;
 

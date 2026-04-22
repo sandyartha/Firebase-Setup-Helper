@@ -33,7 +33,7 @@ export const GetTrackingResponse = zod.object({
   id: zod.string(),
   nomor_target: zod.string(),
   status_link: zod.enum(["belum_dibuka", "sudah_dibuka"]),
-  status_lokasi: zod.enum(["belum", "diminta", "didapat", "ditolak"]),
+  status_lokasi: zod.enum(["belum", "diminta", "didapat", "manual", "ditolak"]),
   created_at: zod.string(),
   hit_count: zod.number(),
 });
@@ -64,7 +64,7 @@ export const UpdateLocationParams = zod.object({
 export const UpdateLocationBody = zod.object({
   latitude: zod.number().nullish(),
   longitude: zod.number().nullish(),
-  status_lokasi: zod.enum(["diminta", "didapat", "ditolak"]),
+  status_lokasi: zod.enum(["diminta", "didapat", "manual", "ditolak"]),
 });
 
 export const UpdateLocationResponse = zod.object({
@@ -86,7 +86,7 @@ export const UnlockTrackingResponse = zod.object({
   id: zod.string(),
   nomor_target: zod.string(),
   status_link: zod.enum(["belum_dibuka", "sudah_dibuka"]),
-  status_lokasi: zod.enum(["belum", "diminta", "didapat", "ditolak"]),
+  status_lokasi: zod.enum(["belum", "diminta", "didapat", "manual", "ditolak"]),
   created_at: zod.string(),
   hit_count: zod.number(),
   ip_address: zod.string().nullish(),

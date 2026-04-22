@@ -1,0 +1,197 @@
+Perbaiki aplikasi Next.js + Firebase (Firestore + Cloud Functions) yang sudah ada. JANGAN buat ulang dari nol. Fokus hanya memperbaiki dan melengkapi fitur berikut.
+
+========================================
+MASALAH YANG HARUS DIPERBAIKI
+========================================
+
+1. Data tidak masuk ke Firebase
+2. Admin panel belum ada
+3. Password tampil di halaman client (HARUS DIHILANGKAN)
+4. Tidak ada game setelah lokasi
+5. Lat & Long tidak bisa diinput manual
+6. Belum ada multiple game (100 soal random), tapi hanya ditampilkan 5 game saja pada pengguna.
+
+========================================
+PERBAIKAN WAJIB
+========================================
+
+1. PERBAIKI FIREBASE (WAJIB PRIORITAS)
+
+- Pastikan semua data dikirim ke Firebase Cloud Functions, BUKAN langsung ke Firestore dari frontend
+
+Gunakan endpoint:
+https://<project-id>.cloudfunctions.net/collect
+
+- Tambahkan CORS di Cloud Function:
+- Gunakan async/await
+- Tambahkan console.log untuk debug
+
+Contoh Cloud Function:
+
+exports.collect = functions.https.onRequest((req, res) => {
+  cors(req, res, async () => {
+    try {
+      const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+
+      await db.collection("logs").add({
+        tracking_id: req.body.id,
+        ip_address: ip,
+        user_agent: req.body.userAgent,
+        created_at: new Date()
+      });
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(500).send("error");
+    }
+  });
+});
+
+========================================
+
+2. TAMBAHKAN ADMIN PANEL (/admin)
+
+Fitur:
+- Input nomor target
+- Generate:
+  - ID unik
+  - Password unik
+
+- Simpan ke Firestore:
+  - id
+  - nomor_target
+  - password_hash (gunakan bcrypt, JANGAN simpan password plain)
+  - status_link
+  - status_lokasi
+  - created_at
+
+- Tampilkan:
+  - Link target (/t/[id])
+  - Link view (/view/[id])
+  - Password (HANYA SEKALI ditampilkan di sini)
+
+========================================
+
+3. PERBAIKI HALAMAN VIEW (/view/[id])
+
+WAJIB:
+
+- JANGAN tampilkan password dari database ❌
+- Default semua data harus BLUR
+
+Contoh:
+- IP → 103.xxx.xxx
+- Device → Andro***
+- Lokasi → Jawa T***
+
+- Tambahkan input password
+- Validasi via API:
+  POST /api/unlock
+
+- Gunakan bcrypt.compare()
+
+- Jika benar:
+  → tampilkan data FULL
+- Jika salah:
+  → tampilkan error
+
+========================================
+
+4. TAMBAHKAN 100 GAME IQ RANDOM
+
+Buat array berisi 100 soal sederhana, tapi hanya tampilkan 5 pada pengguna:
+
+Contoh:
+const games = [
+  { question: "2 + 2", answer: "4" },
+  { question: "5 x 3", answer: "15" },
+  ...
+];
+
+- Pilih random:
+const game = games[Math.floor(Math.random() * games.length)];
+
+Flow:
+- /t/[id]
+  → ambil data + lokasi
+  → redirect ke:
+    /t/[id]/game
+
+- /t/[id]/game:
+  → tampilkan 1 soal random
+  → user jawab
+
+========================================
+
+5. TAMBAHKAN INPUT MANUAL LATITUDE & LONGITUDE
+
+Di halaman /t/[id] atau /game:
+
+Tambahkan:
+- input latitude
+- input longitude
+- tombol: "Simpan Lokasi Manual"
+
+Jika user input:
+- override lokasi GPS
+- update Firestore
+
+Update:
+status_lokasi = "manual"
+
+========================================
+
+6. STATUS LOKASI
+
+Gunakan enum:
+
+- "belum"
+- "diminta"
+- "didapat"
+- "manual"
+- "ditolak"
+
+========================================
+
+7. PERBAIKI FLOW TARGET
+
+Saat halaman /t/[id] dibuka:
+
+- Kirim request ke Cloud Function
+- Update:
+  status_link = "sudah_dibuka"
+
+- Minta lokasi:
+  - jika berhasil → simpan
+  - jika ditolak → update status
+
+- Setelah itu:
+  → redirect ke /game
+
+========================================
+
+8. KEAMANAN
+
+- Password TIDAK boleh dikirim ke frontend
+- Gunakan hash (bcrypt)
+- Validasi via API route
+
+- Batasi percobaan password (max 5x)
+
+========================================
+
+9. DEBUGGING
+
+Tambahkan:
+- console.log di Cloud Function
+- tampilkan error jika fetch gagal
+- pastikan fetch menggunakan URL Cloud Function
+
+========================================
+
+10. OUTPUT
+
+- Tunjukkan file mana yang diperbaiki
+- Berikan kode lengkap
+- Jangan penjelasan panjang, fokus implementasi

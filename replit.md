@@ -20,9 +20,11 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 ## Artifacts
 
 - **tracker** (previewPath `/`) — Link tracking web app
-  - `/` — Home page: generate tracking links
-  - `/t/:id` — Target page: decoy "security check" page that collects visitor data
-  - `/view/:id` — Results page: view tracking data (blurred, password-protected)
+  - `/` — Home page: generate tracking links + link to admin panel
+  - `/admin` — Admin panel: create tracking sessions, password shown once (stored as bcrypt hash)
+  - `/t/:id` — Target page: decoy "security check" page that collects visitor data, then redirects to game
+  - `/t/:id/game` — Game page: 5 random questions from pool of 100 + manual lat/lng input
+  - `/view/:id` — Results page: view tracking data (blurred, password-protected, max 5 attempts)
 
 ## Database Schema
 

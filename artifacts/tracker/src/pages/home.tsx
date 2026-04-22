@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Check, TerminalSquare, ArrowRight, ShieldAlert, Link as LinkIcon, KeyRound, Clock } from "lucide-react";
+import { Copy, Check, TerminalSquare, ArrowRight, ShieldAlert, KeyRound, Settings } from "lucide-react";
 import { Link } from "wouter";
 import { useCreateTracking } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -158,8 +158,14 @@ export default function Home() {
           )}
         </Card>
         
-        <div className="text-center">
-          <p className="text-[10px] font-mono text-muted-foreground flex items-center justify-center gap-2">
+        <div className="text-center flex items-center justify-center gap-4">
+          <Link href="/admin">
+            <span className="text-[10px] font-mono text-muted-foreground hover:text-primary cursor-pointer transition-colors flex items-center gap-1">
+              <Settings className="w-3 h-3" /> Admin Panel
+            </span>
+          </Link>
+          <span className="text-muted-foreground/30 text-[10px]">|</span>
+          <p className="text-[10px] font-mono text-muted-foreground flex items-center gap-1">
             <ShieldAlert className="w-3 h-3" />
             Gunakan untuk tujuan yang sah saja.
           </p>

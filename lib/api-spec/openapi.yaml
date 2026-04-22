@@ -201,7 +201,7 @@ components:
           enum: [belum_dibuka, sudah_dibuka]
         status_lokasi:
           type: string
-          enum: [belum, diminta, didapat, ditolak]
+          enum: [belum, diminta, didapat, manual, ditolak]
         created_at:
           type: string
         hit_count:
@@ -233,7 +233,7 @@ components:
           type: ["number", "null"]
         status_lokasi:
           type: string
-          enum: [diminta, didapat, ditolak]
+          enum: [diminta, didapat, manual, ditolak]
       required:
         - status_lokasi
 
@@ -257,7 +257,7 @@ components:
           enum: [belum_dibuka, sudah_dibuka]
         status_lokasi:
           type: string
-          enum: [belum, diminta, didapat, ditolak]
+          enum: [belum, diminta, didapat, manual, ditolak]
         created_at:
           type: string
         hit_count:

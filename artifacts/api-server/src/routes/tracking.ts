@@ -12,6 +12,7 @@ import {
   UnlockTrackingBody,
 } from "@workspace/api-zod";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 
 const router: IRouter = Router();
 
@@ -20,7 +21,13 @@ function generateId(): string {
 }
 
 function generatePassword(): string {
-  return crypto.randomBytes(3).toString("hex").toUpperCase();
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let result = "";
+  const bytes = crypto.randomBytes(6);
+  for (let i = 0; i < 6; i++) {
+    result += chars[bytes[i] % chars.length];
+  }
+  return result;
 }
 
 router.post("/tracking", async (req, res): Promise<void> => {
@@ -31,21 +38,24 @@ router.post("/tracking", async (req, res): Promise<void> => {
   }
 
   const id = generateId();
-  const password = generatePassword();
+  const plainPassword = generatePassword();
+  const passwordHash = await bcrypt.hash(plainPassword, 10);
+
+  req.log.info({ id }, "Creating tracking session");
 
   const [tracking] = await db
     .insert(trackingTable)
     .values({
       id,
       nomor_target: parsed.data.nomor_target,
-      password,
+      password: passwordHash,
     })
     .returning();
 
   res.status(201).json({
     id: tracking.id,
     nomor_target: tracking.nomor_target,
-    password: tracking.password,
+    password: plainPassword,
     created_at: tracking.created_at.toISOString(),
   });
 });
@@ -102,6 +112,9 @@ router.post("/tracking/:id/collect", async (req, res): Promise<void> => {
 
   const ipRaw = req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? null;
   const ip = Array.isArray(ipRaw) ? ipRaw[0] : ipRaw ?? null;
+  const ipClean = ip ? ip.split(",")[0].trim() : null;
+
+  req.log.info({ id: params.data.id, ip: ipClean }, "Collecting tracking data");
 
   await db
     .update(trackingTable)
@@ -113,7 +126,7 @@ router.post("/tracking/:id/collect", async (req, res): Promise<void> => {
 
   await db.insert(logsTable).values({
     tracking_id: params.data.id,
-    ip_address: ip ? ip.split(",")[0].trim() : null,
+    ip_address: ipClean,
     user_agent: parsed.data.user_agent,
     waktu_klik: parsed.data.waktu_klik ?? null,
   });
@@ -143,6 +156,8 @@ router.post("/tracking/:id/location", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Tracking not found" });
     return;
   }
+
+  req.log.info({ id: params.data.id, status: parsed.data.status_lokasi }, "Updating location");
 
   await db
     .update(trackingTable)
@@ -194,11 +209,13 @@ router.post("/tracking/:id/unlock", async (req, res): Promise<void> => {
   const MAX_ATTEMPTS = 5;
 
   if (currentCount >= MAX_ATTEMPTS) {
-    res.status(403).json({ error: "Too many failed attempts. Please try again later." });
+    res.status(403).json({ error: "Too many failed attempts. Access locked." });
     return;
   }
 
-  if (parsed.data.password !== tracking.password) {
+  const isMatch = await bcrypt.compare(parsed.data.password, tracking.password);
+
+  if (!isMatch) {
     if (attempt) {
       await db
         .update(passwordAttemptsTable)
@@ -214,7 +231,10 @@ router.post("/tracking/:id/unlock", async (req, res): Promise<void> => {
         last_attempt: new Date(),
       });
     }
-    res.status(401).json({ error: "Wrong password", attempts_remaining: MAX_ATTEMPTS - (currentCount + 1) });
+
+    const remaining = MAX_ATTEMPTS - (currentCount + 1);
+    req.log.warn({ id: params.data.id, attempts: currentCount + 1 }, "Failed unlock attempt");
+    res.status(401).json({ error: "Wrong password", attempts_remaining: remaining });
     return;
   }
 
@@ -230,6 +250,8 @@ router.post("/tracking/:id/unlock", async (req, res): Promise<void> => {
     .from(logsTable)
     .where(eq(logsTable.tracking_id, params.data.id))
     .orderBy(logsTable.created_at);
+
+  req.log.info({ id: params.data.id }, "Unlock successful");
 
   res.json({
     id: tracking.id,
